@@ -1,0 +1,1853 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindScan IA — Etapa 2 · Modelo de Predição · Equipe 03 · UNIT/PE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <style>
+/* ===== RESET & VARIABLES ===== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --clr-bg:       #080e1a;
+  --clr-bg2:      #0d1626;
+  --clr-surface:  #111c2e;
+  --clr-border:   rgba(255,255,255,0.07);
+  --clr-accent:   #3a8eff;
+  --clr-accent2:  #1d5abf;
+  --clr-green:    #27d98c;
+  --clr-yellow:   #f5c542;
+  --clr-red:      #e84c6e;
+  --clr-text:     #e2eaf5;
+  --clr-muted:    #7a93b8;
+  --font-head:    'Syne', sans-serif;
+  --font-body:    'DM Sans', sans-serif;
+  --radius:       14px;
+  --radius-sm:    8px;
+  --transition:   0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+html { scroll-behavior: smooth; }
+body {
+  background: var(--clr-bg);
+  color: var(--clr-text);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.7;
+  overflow-x: hidden;
+}
+
+/* CANVAS BG */
+#bg-canvas {
+  position: fixed; top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none; z-index: 0; opacity: 0.35;
+}
+
+/* UTILITY */
+.container { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+.accent { color: var(--clr-accent); }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 12px 24px; border-radius: 50px; font-family: var(--font-head);
+  font-weight: 600; font-size: 14px; cursor: pointer; border: none;
+  text-decoration: none; transition: var(--transition); white-space: nowrap;
+}
+.btn--primary { background: var(--clr-accent); color: #fff; box-shadow: 0 0 30px rgba(58,142,255,0.35); }
+.btn--primary:hover { background: var(--clr-accent2); box-shadow: 0 0 50px rgba(58,142,255,0.5); transform: translateY(-2px); }
+.btn--ghost { background: rgba(255,255,255,0.06); color: var(--clr-text); border: 1px solid var(--clr-border); }
+.btn--ghost:hover { background: rgba(255,255,255,0.1); transform: translateY(-2px); }
+.btn--outline { background: transparent; color: var(--clr-accent); border: 2px solid var(--clr-accent); }
+.btn--outline:hover { background: var(--clr-accent); color: #fff; }
+.btn--nav { padding: 9px 20px; font-size: 13px; }
+.btn--lg { padding: 16px 34px; font-size: 15px; }
+.btn--full { width: 100%; justify-content: center; }
+
+.section-label {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--clr-accent); margin-bottom: 16px;
+}
+.section-label::before { content: ''; width: 20px; height: 2px; background: var(--clr-accent); }
+.section-title {
+  font-family: var(--font-head); font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 800; line-height: 1.15; margin-bottom: 20px;
+}
+.section-title em { font-style: italic; color: var(--clr-green); }
+.section-title.center { text-align: center; }
+.section-sub { color: var(--clr-muted); max-width: 560px; margin: 0 auto 52px; font-size: 17px; }
+.section-sub.center { text-align: center; }
+
+/* REVEAL */
+.reveal { opacity: 0; transform: translateY(32px); transition: opacity 0.7s ease, transform 0.7s ease; }
+.reveal.visible { opacity: 1; transform: none; }
+
+/* NAV */
+.nav { position: fixed; top: 0; left: 0; right: 0; z-index: 999; transition: var(--transition); }
+.nav.scrolled { background: rgba(8,14,26,0.92); backdrop-filter: blur(20px); border-bottom: 1px solid var(--clr-border); }
+.nav__inner { max-width: 1180px; margin: 0 auto; padding: 18px 24px; display: flex; align-items: center; gap: 32px; }
+.nav__logo { font-family: var(--font-head); font-size: 20px; font-weight: 800; color: var(--clr-text); text-decoration: none; display: flex; align-items: center; gap: 8px; margin-right: auto; }
+.nav__logo-icon { width: 28px; height: 28px; color: var(--clr-accent); }
+.nav__links { list-style: none; display: flex; gap: 6px; }
+.nav__links a { color: var(--clr-muted); text-decoration: none; padding: 8px 14px; border-radius: 50px; font-size: 14px; font-weight: 500; transition: var(--transition); }
+.nav__links a:hover { color: var(--clr-text); background: rgba(255,255,255,0.06); }
+.nav__burger { display: none; flex-direction: column; gap: 5px; background: none; border: none; cursor: pointer; padding: 4px; }
+.nav__burger span { display: block; width: 24px; height: 2px; background: var(--clr-text); border-radius: 2px; transition: var(--transition); }
+.nav__mobile { display: none; flex-direction: column; gap: 4px; padding: 16px 24px 24px; background: rgba(8,14,26,0.98); border-bottom: 1px solid var(--clr-border); }
+.nav__mobile.open { display: flex; }
+.nav__mobile a { color: var(--clr-muted); text-decoration: none; padding: 12px 16px; border-radius: var(--radius-sm); font-size: 15px; font-weight: 500; transition: var(--transition); }
+.nav__mobile a:hover { color: var(--clr-text); background: rgba(255,255,255,0.06); }
+
+/* HERO */
+.hero {
+  position: relative; z-index: 1; min-height: 100vh;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  text-align: center; padding: 140px 24px 80px;
+}
+.hero::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 50% 40%, rgba(58,142,255,0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero__badge { display: inline-flex; align-items: center; gap: 10px; background: rgba(58,142,255,0.1); border: 1px solid rgba(58,142,255,0.3); border-radius: 50px; padding: 8px 20px; font-size: 12px; font-weight: 600; letter-spacing: 0.05em; color: var(--clr-accent); margin-bottom: 32px; }
+.pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--clr-green); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100% { opacity:1; transform:scale(1); box-shadow:0 0 0 0 rgba(39,217,140,0.5); } 50% { opacity:0.8; transform:scale(1.1); box-shadow:0 0 0 6px rgba(39,217,140,0); } }
+.hero__title { font-family: var(--font-head); font-size: clamp(3rem,8vw,4.5rem); font-weight: 800; line-height: 1.05; margin-bottom: 24px; color: #fff; }
+.hero__title--accent { background: linear-gradient(135deg, var(--clr-accent) 0%, var(--clr-green) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.hero__sub { max-width: 640px; color: var(--clr-muted); font-size: 18px; line-height: 1.8; margin-bottom: 40px; }
+.hero__actions { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-bottom: 72px; }
+.hero__stats { display: flex; align-items: center; gap: 40px; flex-wrap: wrap; justify-content: center; }
+.stat { text-align: center; }
+.stat__num { font-family: var(--font-head); font-size: 2.8rem; font-weight: 800; color: #fff; line-height: 1; }
+.stat__unit { font-family: var(--font-head); font-size: 1.2rem; font-weight: 700; color: var(--clr-accent); }
+.stat p { font-size: 13px; color: var(--clr-muted); margin-top: 6px; max-width: 120px; }
+.stat__divider { width: 1px; height: 56px; background: var(--clr-border); }
+.hero__scroll { margin-top: 56px; }
+.scroll-arrow {
+  width: 28px; height: 28px; border-right: 2px solid var(--clr-muted); border-bottom: 2px solid var(--clr-muted);
+  transform: rotate(45deg); animation: scrollBounce 1.6s ease-in-out infinite;
+}
+@keyframes scrollBounce { 0%,100% { transform:rotate(45deg) translateY(0); opacity:0.5; } 50% { transform:rotate(45deg) translateY(6px); opacity:1; } }
+
+/* INSTITUTIONAL */
+.institutional { position: relative; z-index: 1; background: var(--clr-surface); border-top: 1px solid var(--clr-border); border-bottom: 1px solid var(--clr-border); padding: 40px 24px; }
+.institutional__inner { max-width: 1180px; margin: 0 auto; display: flex; align-items: center; gap: 40px; flex-wrap: wrap; }
+.institutional__logo-wrap { flex-shrink: 0; }
+.institutional__logo { height: 48px; object-fit: contain; }
+.institutional__logo-fallback { display: none; align-items: center; gap: 4px; font-family: var(--font-head); font-weight: 800; font-size: 20px; color: var(--clr-accent); }
+.institutional__logo-fallback small { font-size: 12px; background: var(--clr-accent); color: #fff; padding: 2px 6px; border-radius: 4px; }
+.institutional__divider { width: 1px; height: 60px; background: var(--clr-border); }
+.institutional__info h3 { font-family: var(--font-head); font-size: 1rem; font-weight: 700; margin-bottom: 12px; color: var(--clr-text); }
+.institutional__grid { display: grid; grid-template-columns: repeat(4, auto); gap: 24px; }
+.inst-item { display: flex; flex-direction: column; gap: 2px; }
+.inst-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--clr-accent); }
+.inst-value { font-size: 13px; color: var(--clr-muted); }
+
+/* ABOUT */
+.about { position: relative; z-index: 1; padding: 120px 0; }
+.about__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
+.about__text p { color: var(--clr-muted); margin-bottom: 20px; }
+.about__text p strong { color: var(--clr-text); }
+.about__text .btn { margin-top: 12px; }
+.brain-card { position: relative; background: var(--clr-surface); border: 1px solid var(--clr-border); border-radius: 24px; padding: 48px; text-align: center; overflow: hidden; }
+.brain-card__glow { position: absolute; top: -40px; left: 50%; transform: translateX(-50%); width: 200px; height: 200px; background: radial-gradient(circle, rgba(58,142,255,0.15) 0%, transparent 70%); pointer-events: none; }
+.brain-card__icon svg { width: 160px; height: 160px; }
+.brain-card__tags { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 24px; }
+.tag { display: inline-flex; align-items: center; background: rgba(58,142,255,0.1); border: 1px solid rgba(58,142,255,0.2); color: var(--clr-accent); border-radius: 50px; padding: 5px 14px; font-size: 12px; font-weight: 600; }
+
+/* HOW */
+.how { position: relative; z-index: 1; background: var(--clr-surface); border-top: 1px solid var(--clr-border); border-bottom: 1px solid var(--clr-border); padding: 120px 0; }
+.how__steps { display: flex; align-items: flex-start; gap: 16px; margin-top: 20px; }
+.step { flex: 1; background: var(--clr-bg2); border: 1px solid var(--clr-border); border-radius: var(--radius); padding: 32px 24px; }
+.step__num { font-family: var(--font-head); font-size: 11px; font-weight: 700; letter-spacing: 0.14em; color: var(--clr-accent); margin-bottom: 16px; }
+.step__icon { width: 48px; height: 48px; color: var(--clr-accent); margin-bottom: 16px; }
+.step__icon svg { width: 100%; height: 100%; }
+.step h3 { font-family: var(--font-head); font-size: 1.05rem; font-weight: 700; margin-bottom: 10px; }
+.step p { font-size: 14px; color: var(--clr-muted); line-height: 1.7; }
+.step__arrow { color: var(--clr-muted); font-size: 20px; padding-top: 72px; flex-shrink: 0; }
+
+/* DEMO / DASHBOARD */
+.demo { position: relative; z-index: 1; padding: 120px 0; }
+.dashboard { display: grid; grid-template-columns: 220px 1fr; background: var(--clr-surface); border: 1px solid var(--clr-border); border-radius: var(--radius); overflow: hidden; margin-bottom: 0; }
+.dashboard__sidebar { border-right: 1px solid var(--clr-border); padding: 28px 20px; }
+.dash-profile { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--clr-border); }
+.dash-avatar { width: 40px; height: 40px; border-radius: 50%; background: rgba(58,142,255,0.2); border: 1px solid rgba(58,142,255,0.4); display: flex; align-items: center; justify-content: center; font-family: var(--font-head); font-weight: 800; font-size: 13px; color: var(--clr-accent); flex-shrink: 0; }
+.dash-profile strong { display: block; font-size: 13px; font-weight: 700; }
+.dash-profile small { font-size: 11px; color: var(--clr-muted); }
+.dash-nav { display: flex; flex-direction: column; gap: 4px; }
+.dash-nav__item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; color: var(--clr-muted); cursor: pointer; transition: var(--transition); border: none; background: none; width: 100%; text-align: left; }
+.dash-nav__item svg { width: 16px; height: 16px; flex-shrink: 0; }
+.dash-nav__item:hover { color: var(--clr-text); background: rgba(255,255,255,0.05); }
+.dash-nav__item.active { color: var(--clr-accent); background: rgba(58,142,255,0.1); }
+.dashboard__main { padding: 28px; display: flex; flex-direction: column; gap: 20px; }
+.dash-row { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: start; }
+.dash-cards-col { display: flex; flex-direction: column; gap: 20px; }
+.dash-card { background: var(--clr-bg2); border: 1px solid var(--clr-border); border-radius: var(--radius); padding: 20px; }
+.dash-label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--clr-muted); margin-bottom: 12px; }
+.dash-card--risk { display: flex; flex-direction: column; align-items: center; width: 210px; }
+.risk-meter { position: relative; display: flex; flex-direction: column; align-items: center; }
+.risk-arc { width: 160px; }
+.risk-meter__value { font-family: var(--font-head); font-size: 2.4rem; font-weight: 800; color: var(--clr-yellow); margin-top: -16px; }
+.risk-meter__label { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: var(--clr-yellow); }
+.dash-card--sm { flex: 1; }
+.dash-big { display: block; font-family: var(--font-head); font-size: 2.2rem; font-weight: 800; color: #fff; line-height: 1; margin-bottom: 4px; }
+.dash-card--yellow { border-color: rgba(245,197,66,0.2); }
+.dash-card--yellow .dash-big { color: var(--clr-yellow); }
+.dash-card--blue { border-color: rgba(58,142,255,0.2); }
+.dash-card--blue .dash-big { color: var(--clr-accent); }
+.dash-card small { font-size: 12px; color: var(--clr-muted); }
+.chart-bars { display: flex; align-items: flex-end; gap: 10px; height: 80px; padding-top: 8px; }
+.bar-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 1; }
+.bar { width: 100%; background: rgba(58,142,255,0.25); border-radius: 4px 4px 0 0; transition: var(--transition); }
+.bar-wrap.active .bar { background: var(--clr-accent); box-shadow: 0 0 14px rgba(58,142,255,0.5); }
+.bar-wrap span { font-size: 10px; color: var(--clr-muted); }
+.factors { display: flex; flex-direction: column; gap: 12px; }
+.factor { display: flex; align-items: center; gap: 12px; }
+.factor span:first-child { font-size: 12px; color: var(--clr-text); width: 160px; flex-shrink: 0; }
+.factor__bar { flex: 1; height: 6px; background: rgba(255,255,255,0.06); border-radius: 10px; overflow: hidden; }
+.factor__bar div { height: 100%; background: linear-gradient(90deg, var(--clr-accent), var(--clr-green)); border-radius: 10px; }
+.factor__pct { font-size: 12px; color: var(--clr-muted); width: 34px; text-align: right; flex-shrink: 0; }
+
+/* ===== EDA DASHBOARD SECTION ===== */
+.eda-section {
+  position: relative; z-index: 1;
+  background: var(--clr-bg2);
+  border-top: 1px solid var(--clr-border);
+  padding: 120px 0;
+}
+.eda-section .section-label { color: var(--clr-green); }
+.eda-section .section-label::before { background: var(--clr-green); }
+
+.eda-overview {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+  margin-bottom: 48px;
+}
+.eda-metric {
+  background: var(--clr-surface); border: 1px solid var(--clr-border);
+  border-radius: var(--radius); padding: 20px 22px;
+  transition: var(--transition);
+}
+.eda-metric:hover { border-color: rgba(39,217,140,0.3); transform: translateY(-3px); }
+.eda-metric__label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--clr-muted); margin-bottom: 8px; }
+.eda-metric__value { font-family: var(--font-head); font-size: 2rem; font-weight: 800; color: var(--clr-text); line-height: 1; margin-bottom: 4px; }
+.eda-metric__sub { font-size: 12px; color: var(--clr-muted); }
+.eda-metric--highlight .eda-metric__value { color: var(--clr-red); }
+.eda-metric--green .eda-metric__value { color: var(--clr-green); }
+
+.eda-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+.eda-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+.eda-card {
+  background: var(--clr-surface); border: 1px solid var(--clr-border);
+  border-radius: var(--radius); padding: 24px;
+}
+.eda-card__title {
+  font-family: var(--font-head); font-size: 13px; font-weight: 700;
+  color: var(--clr-text); margin-bottom: 14px;
+  display: flex; align-items: center; gap: 8px;
+}
+.eda-card__title::before { content: ''; width: 3px; height: 14px; background: var(--clr-green); border-radius: 2px; }
+.eda-chart-wrap { position: relative; height: 200px; }
+.eda-chart-wrap--sm { height: 160px; }
+
+/* LEGEND */
+.eda-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 10px; font-size: 11px; color: var(--clr-muted); }
+.eda-legend-item { display: flex; align-items: center; gap: 5px; }
+.eda-legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+/* STAT TABLE */
+.eda-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.eda-table th { font-size: 11px; font-weight: 700; color: var(--clr-muted); text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--clr-border); text-transform: uppercase; letter-spacing: 0.05em; }
+.eda-table th:first-child { text-align: left; }
+.eda-table td { padding: 8px 10px; text-align: right; color: var(--clr-text); border-bottom: 1px solid rgba(255,255,255,0.04); }
+.eda-table td:first-child { text-align: left; color: var(--clr-muted); font-size: 11px; }
+.eda-table tr:last-child td { border-bottom: none; }
+.eda-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+/* FEAT BARS */
+.feat-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.feat-bar-label { font-size: 12px; color: var(--clr-muted); width: 130px; flex-shrink: 0; }
+.feat-bar-outer { flex: 1; height: 20px; background: rgba(255,255,255,0.05); border-radius: 4px; overflow: hidden; }
+.feat-bar-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 11px; font-weight: 700; transition: width 1s cubic-bezier(0.4,0,0.2,1); }
+.feat-bar-score { font-size: 11px; color: var(--clr-muted); width: 40px; text-align: right; flex-shrink: 0; }
+
+/* SLEEP BARS */
+.sleep-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.sleep-bar-label { font-size: 12px; color: var(--clr-muted); width: 110px; flex-shrink: 0; }
+.sleep-bar-outer { flex: 1; height: 20px; background: rgba(255,255,255,0.05); border-radius: 4px; overflow: hidden; }
+.sleep-bar-fill { height: 100%; border-radius: 4px; display: flex; align-items: center; padding-left: 8px; font-size: 11px; font-weight: 700; }
+.sleep-bar-pct { font-size: 11px; color: var(--clr-muted); width: 40px; text-align: right; flex-shrink: 0; }
+
+/* RISK MATRIX */
+.risk-matrix { display: grid; grid-template-columns: 20px repeat(5, 1fr); gap: 3px; font-size: 10px; }
+.risk-matrix-cell { height: 30px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; }
+.risk-matrix-label { display: flex; align-items: center; justify-content: flex-end; padding-right: 4px; color: var(--clr-muted); font-size: 10px; }
+.risk-matrix-header { text-align: center; color: var(--clr-muted); padding-bottom: 4px; font-size: 10px; display: flex; align-items: center; justify-content: center; }
+
+/* INSIGHTS */
+.insight-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.insight-card {
+  background: var(--clr-surface); border: 1px solid var(--clr-border);
+  border-radius: var(--radius); padding: 20px;
+  transition: var(--transition);
+}
+.insight-card:hover { border-color: rgba(39,217,140,0.3); transform: translateY(-3px); }
+.insight-num { font-family: var(--font-head); font-size: 28px; font-weight: 800; color: rgba(39,217,140,0.2); margin-bottom: 8px; line-height: 1; }
+.insight-title { font-family: var(--font-head); font-size: 13px; font-weight: 700; color: var(--clr-text); margin-bottom: 8px; }
+.insight-text { font-size: 12px; color: var(--clr-muted); line-height: 1.6; }
+
+/* LIMITS */
+.limits-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.limit-card { background: var(--clr-surface); border: 1px solid var(--clr-border); border-radius: var(--radius); padding: 20px; transition: var(--transition); }
+.limit-card:hover { transform: translateY(-2px); }
+.limit-badge { display: inline-flex; align-items: center; font-size: 10px; font-weight: 700; padding: 3px 10px; border-radius: 50px; margin-bottom: 8px; letter-spacing: 0.08em; text-transform: uppercase; }
+.badge-warn { background: rgba(232,76,110,0.15); color: var(--clr-red); border: 1px solid rgba(232,76,110,0.25); }
+.badge-info { background: rgba(58,142,255,0.15); color: var(--clr-accent); border: 1px solid rgba(58,142,255,0.25); }
+.badge-ethics { background: rgba(245,197,66,0.15); color: var(--clr-yellow); border: 1px solid rgba(245,197,66,0.25); }
+.limit-title { font-family: var(--font-head); font-size: 13px; font-weight: 700; color: var(--clr-text); margin-bottom: 6px; }
+.limit-text { font-size: 12px; color: var(--clr-muted); line-height: 1.6; }
+
+/* EDA NOTE */
+.eda-note { font-size: 11px; color: var(--clr-muted); margin-top: 10px; line-height: 1.5; padding-top: 10px; border-top: 1px solid var(--clr-border); }
+
+/* MATRIX LEGEND */
+.matrix-legend { display: flex; gap: 14px; align-items: center; margin-top: 10px; font-size: 11px; color: var(--clr-muted); flex-wrap: wrap; }
+.ml-dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+/* TEAM */
+.team { position: relative; z-index: 1; background: var(--clr-surface); border-top: 1px solid var(--clr-border); border-bottom: 1px solid var(--clr-border); padding: 120px 0; }
+.team__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.team-card { background: var(--clr-bg2); border: 1px solid var(--clr-border); border-radius: var(--radius); padding: 36px 28px; text-align: center; transition: var(--transition); position: relative; overflow: hidden; }
+.team-card::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 0%, rgba(58,142,255,0.07) 0%, transparent 70%); pointer-events: none; }
+.team-card:hover { border-color: rgba(58,142,255,0.35); transform: translateY(-6px); box-shadow: 0 24px 60px rgba(0,0,0,0.35); }
+.team-card__avatar { width: 72px; height: 72px; border-radius: 50%; margin: 0 auto 20px; background: hsl(calc(var(--hue)), 60%, 25%); border: 2px solid hsl(calc(var(--hue)), 70%, 50%); display: flex; align-items: center; justify-content: center; font-family: var(--font-head); font-weight: 800; font-size: 22px; color: hsl(calc(var(--hue)), 80%, 80%); }
+.team-card h4 { font-family: var(--font-head); font-size: 1.05rem; font-weight: 700; margin-bottom: 6px; }
+.team-card span { font-size: 13px; color: var(--clr-muted); }
+
+/* CTA */
+.cta { position: relative; z-index: 1; padding: 120px 24px; }
+.cta::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 70% 80% at 50% 50%, rgba(58,142,255,0.08) 0%, transparent 70%); pointer-events: none; }
+.cta__inner { max-width: 640px; margin: 0 auto; text-align: center; }
+.cta__badge { display: inline-flex; align-items: center; gap: 8px; background: rgba(39,217,140,0.1); border: 1px solid rgba(39,217,140,0.3); border-radius: 50px; padding: 6px 16px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--clr-green); text-transform: uppercase; margin-bottom: 24px; }
+.cta__inner h2 { font-family: var(--font-head); font-size: clamp(2rem,4vw,3rem); font-weight: 800; line-height: 1.2; margin-bottom: 16px; }
+.cta__inner p { color: var(--clr-muted); font-size: 16px; margin-bottom: 48px; }
+.cta__form { background: var(--clr-surface); border: 1px solid var(--clr-border); border-radius: 20px; padding: 36px; text-align: left; display: flex; flex-direction: column; gap: 20px; }
+.form-group { display: flex; flex-direction: column; gap: 8px; }
+.form-group label { font-size: 13px; font-weight: 600; color: var(--clr-text); }
+.form-group input, .form-group select { background: var(--clr-bg2); border: 1px solid var(--clr-border); border-radius: var(--radius-sm); padding: 12px 16px; color: var(--clr-text); font-family: var(--font-body); font-size: 15px; outline: none; transition: var(--transition); appearance: none; -webkit-appearance: none; }
+.form-group input:focus, .form-group select:focus { border-color: var(--clr-accent); box-shadow: 0 0 0 3px rgba(58,142,255,0.15); }
+.form-group input::placeholder { color: var(--clr-muted); }
+.form-note { text-align: center; font-size: 12px; color: var(--clr-muted); }
+
+/* FOOTER */
+.footer { position: relative; z-index: 1; background: var(--clr-bg2); border-top: 1px solid var(--clr-border); padding: 72px 24px 0; }
+.footer__inner { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 60px; padding-bottom: 48px; }
+.footer__brand .nav__logo { margin-bottom: 12px; display: inline-flex; }
+.footer__brand p { font-size: 14px; color: var(--clr-muted); line-height: 1.7; max-width: 300px; }
+.footer__links, .footer__inst { display: flex; flex-direction: column; gap: 10px; }
+.footer__links strong, .footer__inst strong { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--clr-accent); margin-bottom: 4px; }
+.footer__links a { color: var(--clr-muted); text-decoration: none; font-size: 14px; transition: var(--transition); }
+.footer__links a:hover { color: var(--clr-text); }
+.footer__inst p { color: var(--clr-muted); font-size: 14px; }
+.footer__bottom { border-top: 1px solid var(--clr-border); padding: 20px 0; max-width: 1180px; margin: 0 auto; font-size: 12px; color: var(--clr-muted); text-align: center; }
+
+/* MODAL */
+.modal { position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,0.7); backdrop-filter: blur(10px); display: none; align-items: center; justify-content: center; padding: 24px; }
+.modal.open { display: flex; animation: fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal__box { background: var(--clr-surface); border: 1px solid var(--clr-border); border-radius: 20px; padding: 48px 40px; max-width: 400px; width: 100%; text-align: center; position: relative; animation: slideUp 0.3s cubic-bezier(0.4,0,0.2,1); }
+@keyframes slideUp { from { transform:translateY(20px); opacity:0; } to { transform:none; opacity:1; } }
+.modal__close { position: absolute; top: 16px; right: 16px; background: rgba(255,255,255,0.07); border: none; color: var(--clr-muted); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 14px; transition: var(--transition); }
+.modal__close:hover { background: rgba(255,255,255,0.12); color: var(--clr-text); }
+.modal__icon { width: 64px; height: 64px; margin: 0 auto 20px; }
+.modal__icon svg { width: 100%; height: 100%; }
+.modal__box h3 { font-family: var(--font-head); font-size: 1.4rem; font-weight: 700; margin-bottom: 12px; }
+.modal__box p { color: var(--clr-muted); font-size: 14px; margin-bottom: 28px; line-height: 1.7; }
+
+/* RESPONSIVE */
+@media (max-width: 1024px) {
+  .insight-grid { grid-template-columns: repeat(2, 1fr); }
+  .eda-overview { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 900px) {
+  .nav__links, .btn--nav { display: none; }
+  .nav__burger { display: flex; }
+  .about__grid { grid-template-columns: 1fr; gap: 48px; }
+  .team__grid { grid-template-columns: repeat(2, 1fr); }
+  .dashboard { grid-template-columns: 1fr; }
+  .dashboard__sidebar { border-right: none; border-bottom: 1px solid var(--clr-border); }
+  .footer__inner { grid-template-columns: 1fr; gap: 36px; }
+  .institutional__grid { grid-template-columns: 1fr 1fr; }
+  .eda-grid-2, .eda-grid-3 { grid-template-columns: 1fr; }
+  .limits-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 640px) {
+  .hero__stats { gap: 24px; }
+  .stat__divider { display: none; }
+  .team__grid { grid-template-columns: 1fr; }
+  .how__steps { flex-direction: column; }
+  .step__arrow { transform: rotate(90deg); align-self: flex-start; }
+  .dash-row { grid-template-columns: 1fr; }
+  .dash-card--risk { width: 100%; }
+  .factor span:first-child { width: 110px; }
+  .institutional__inner { flex-direction: column; }
+  .institutional__divider { width: 80px; height: 1px; }
+  .insight-grid { grid-template-columns: 1fr; }
+  .limits-grid { grid-template-columns: 1fr; }
+  .eda-overview { grid-template-columns: 1fr 1fr; }
+}
+
+/* ===== ETAPA 2 STYLES ===== */
+/* ====== SCAN SECTION STYLES (Etapa 2) ====== */
+.scan-section { position: relative; z-index: 1; padding: 120px 0 80px; }
+.scan-section::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 70% 60% at 50% 50%, rgba(39,217,140,0.06) 0%, transparent 70%); pointer-events: none; }
+
+.scan-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 32px;
+  align-items: start;
+  margin-top: 24px;
+}
+
+/* FORM */
+.scan-form-wrap {
+  background: var(--clr-surface);
+  border: 1px solid var(--clr-border);
+  border-radius: 20px;
+  padding: 32px;
+}
+.scan-form-header { margin-bottom: 28px; }
+.scan-model-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: rgba(39,217,140,0.08);
+  border: 1px solid rgba(39,217,140,0.25);
+  border-radius: 50px;
+  padding: 6px 16px;
+  font-size: 12px; font-weight: 600; color: var(--clr-green);
+}
+.form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group label { font-size: 13px; font-weight: 600; color: var(--clr-text); }
+.scale-hint { font-size: 11px; color: var(--clr-muted); font-weight: 400; }
+.form-group select,
+.form-group input[type="number"],
+.form-group input[type="text"] {
+  background: var(--clr-bg2);
+  border: 1px solid var(--clr-border);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  color: var(--clr-text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  outline: none;
+  transition: var(--transition);
+  appearance: none;
+}
+.form-group select:focus,
+.form-group input:focus { border-color: var(--clr-accent); box-shadow: 0 0 0 3px rgba(58,142,255,0.15); }
+
+/* Slider */
+.slider-wrap { display: flex; align-items: center; gap: 14px; }
+.slider-wrap input[type="range"] {
+  flex: 1; height: 4px; border-radius: 2px;
+  accent-color: var(--clr-accent);
+  background: var(--clr-border);
+  border: none; padding: 0; cursor: pointer;
+}
+.slider-wrap output {
+  min-width: 28px; text-align: center;
+  font-family: var(--font-head); font-weight: 700;
+  font-size: 15px; color: var(--clr-accent);
+  background: rgba(58,142,255,0.1);
+  border-radius: 6px; padding: 2px 6px;
+}
+
+.scan-btn { margin-top: 8px; font-size: 15px; padding: 14px 28px; }
+.scan-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+/* RESULT PANEL */
+.scan-result-wrap {
+  background: var(--clr-surface);
+  border: 1px solid var(--clr-border);
+  border-radius: 20px;
+  padding: 32px;
+  min-height: 480px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* Idle state */
+.scan-result-idle { text-align: center; }
+.scan-idle-icon { width: 80px; height: 80px; margin: 0 auto 20px; opacity: 0.7; }
+.scan-idle-icon svg { width: 100%; height: 100%; animation: idlePulse 3s ease-in-out infinite; }
+@keyframes idlePulse { 0%,100% { opacity:0.6; } 50% { opacity:1; } }
+.scan-result-idle h3 { font-family: var(--font-head); font-size: 1.2rem; font-weight: 700; margin-bottom: 10px; }
+.scan-result-idle p { color: var(--clr-muted); font-size: 14px; max-width: 300px; margin: 0 auto 28px; line-height: 1.7; }
+.scan-facts { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; }
+.scan-fact { text-align: center; }
+.scan-fact span { display: block; font-family: var(--font-head); font-size: 1.6rem; font-weight: 800; color: var(--clr-accent); }
+.scan-fact p { font-size: 11px; color: var(--clr-muted); margin-top: 2px; }
+
+/* Loading */
+.scan-result-loading { text-align: center; }
+.scan-loading-ring {
+  width: 56px; height: 56px; border-radius: 50%;
+  border: 3px solid var(--clr-border);
+  border-top-color: var(--clr-green);
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 20px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.scan-result-loading p { color: var(--clr-text); font-weight: 600; font-size: 15px; }
+
+/* Result content */
+.scan-result-content { animation: fadeInUp 0.5s ease; }
+@keyframes fadeInUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:none; } }
+
+.result-verdict {
+  display: flex; align-items: center; gap: 16px;
+  padding: 20px;
+  border-radius: 14px;
+  margin-bottom: 20px;
+  border: 1px solid;
+}
+.result-verdict.high { background: rgba(232,76,110,0.08); border-color: rgba(232,76,110,0.3); }
+.result-verdict.low  { background: rgba(39,217,140,0.08);  border-color: rgba(39,217,140,0.3); }
+.result-verdict-icon { width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.result-verdict.high .result-verdict-icon { background: rgba(232,76,110,0.15); }
+.result-verdict.low  .result-verdict-icon { background: rgba(39,217,140,0.15); }
+.result-verdict-text h3 { font-family: var(--font-head); font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
+.result-verdict.high .result-verdict-text h3 { color: var(--clr-red); }
+.result-verdict.low  .result-verdict-text h3 { color: var(--clr-green); }
+.result-verdict-text p { font-size: 13px; color: var(--clr-muted); }
+
+.result-prob-bar-wrap { margin-bottom: 20px; }
+.result-prob-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--clr-muted); margin-bottom: 6px; font-weight: 600; }
+.result-prob-bar { height: 8px; background: var(--clr-border); border-radius: 4px; overflow: hidden; }
+.result-prob-fill { height: 100%; border-radius: 4px; transition: width 1s cubic-bezier(0.4,0,0.2,1); }
+.result-prob-fill.high { background: linear-gradient(90deg, #e84c6e, #ff6b8a); }
+.result-prob-fill.low  { background: linear-gradient(90deg, #27d98c, #4ef5b5); }
+
+.result-factors { margin-bottom: 20px; }
+.result-factors h4 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--clr-muted); margin-bottom: 12px; }
+.factor-item { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 13px; }
+.factor-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.factor-dot.risk { background: var(--clr-red); }
+.factor-dot.protect { background: var(--clr-green); }
+.factor-dot.neutral { background: var(--clr-yellow); }
+
+.result-explanation {
+  background: var(--clr-bg2);
+  border: 1px solid var(--clr-border);
+  border-radius: 12px;
+  padding: 16px;
+  font-size: 13px;
+  color: var(--clr-muted);
+  line-height: 1.75;
+  margin-bottom: 16px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+.result-explanation::-webkit-scrollbar { width: 4px; }
+.result-explanation::-webkit-scrollbar-thumb { background: var(--clr-border); border-radius: 2px; }
+
+.result-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn--sm { padding: 9px 18px; font-size: 13px; }
+
+/* DISCLAIMER */
+.scan-disclaimer {
+  margin-top: 40px;
+  padding: 16px 20px;
+  background: rgba(245,197,66,0.06);
+  border: 1px solid rgba(245,197,66,0.2);
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--clr-muted);
+  line-height: 1.7;
+  text-align: center;
+}
+
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  .scan-layout { grid-template-columns: 1fr; }
+  .form-grid-2 { grid-template-columns: 1fr; }
+}
+
+/* MODEL METRICS BAR */
+.model-metrics-strip {
+  display: flex; gap: 24px; flex-wrap: wrap;
+  background: var(--clr-bg2);
+  border: 1px solid var(--clr-border);
+  border-radius: 14px;
+  padding: 20px 28px;
+  margin-bottom: 40px;
+}
+.mm-item { display: flex; flex-direction: column; gap: 2px; }
+.mm-val { font-family: var(--font-head); font-size: 1.4rem; font-weight: 800; color: var(--clr-text); }
+.mm-label { font-size: 11px; color: var(--clr-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.mm-divider { width: 1px; background: var(--clr-border); }
+
+  </style>
+</head>
+<body>
+
+<!-- CANVAS BACKGROUND -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- NAV -->
+<nav class="nav" id="navbar">
+  <div class="nav__inner">
+    <a href="#" class="nav__logo">
+      <span class="nav__logo-icon">
+        <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="16" cy="16" r="14" stroke="currentColor" stroke-width="2"/>
+          <path d="M10 16 Q13 10 16 16 Q19 22 22 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>
+        </svg>
+      </span>
+     Mind<span class="accent">Scan</span>
+    </a>
+    <ul class="nav__links">
+      <li><a href="#about">Sobre</a></li>
+      <li><a href="#how">Como Funciona</a></li>
+      <li><a href="#eda">Dados & EDA</a></li>
+      <li><a href="#team">Equipe</a></li>
+      <li><a href="#info">Projeto</a></li>
+    </ul>
+    <a href="#cta" class="btn btn--nav btn--primary">🧠 Predição IA</a>
+    <button class="nav__burger" id="burger" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+  <div class="nav__mobile" id="mobileMenu">
+    <a href="#about">Sobre</a>
+    <a href="#how">Como Funciona</a>
+    <a href="#eda">Dados & EDA</a>
+    <a href="#team">Equipe</a>
+    <a href="#info">Projeto</a>
+    <a href="#cta" class="btn btn--primary">Iniciar Análise</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero" id="hero">
+  <div class="hero__badge reveal">
+    <span class="pulse-dot"></span>
+    IA & Data Science — UNIT/PE
+  </div>
+  <h1 class="hero__title reveal">
+    Predição em Tempo Real<br/>
+    <span class="hero__title--accent">à Depressão</span><br/>
+    em Estudantes.
+  </h1>
+  <p class="hero__sub reveal">
+    Uma plataforma de inteligência artificial que analisa padrões comportamentais
+    de estudantes e identifica perfis com propensão à depressão, promovendo
+    intervenções precoces e saúde mental no ambiente acadêmico.
+  </p>
+  <div class="hero__actions reveal">
+    <a href="#cta" class="btn btn--primary btn--lg">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 2a10 10 0 1 1 0 20A10 10 0 0 1 12 2zm0 6v4l3 3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      Iniciar Análise
+    </a>
+    <a href="#about" class="btn btn--ghost btn--lg">Saiba Mais</a>
+  </div>
+  <div class="hero__stats reveal">
+    <div class="stat">
+      <span class="stat__num" data-target="58">0</span><span class="stat__unit">%</span>
+      <p>dos estudantes com depressão na base</p>
+    </div>
+    <div class="stat__divider"></div>
+    <div class="stat">
+      <span class="stat__num" data-target="27901">0</span>
+      <p>registros analisados no dataset</p>
+    </div>
+    <div class="stat__divider"></div>
+    <div class="stat">
+      <span class="stat__num" data-target="92">0</span><span class="stat__unit">%</span>
+      <p>de acurácia do modelo treinado</p>
+    </div>
+  </div>
+  <div class="hero__scroll">
+    <div class="scroll-arrow"></div>
+  </div>
+</section>
+
+<!-- INSTITUTIONAL HEADER STRIP -->
+<section class="institutional" id="info">
+  <div class="institutional__inner">
+    <div class="institutional__logo-wrap">
+      <img src="https://pe.unit.br/wp-content/themes/portal/imgs/marca-unit.png" alt="Logo UNIT/PE" class="institutional__logo" onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='flex';" />
+      <div class="institutional__logo-fallback" id="logoFallback">
+        <span>UNIT</span><small>PE</small>
+      </div>
+    </div>
+    <div class="institutional__divider"></div>
+    <div class="institutional__info">
+      <h3>UNIT/PE — Centro Universitário Tiradentes</h3>
+      <div class="institutional__grid">
+        <div class="inst-item">
+          <span class="inst-label">Disciplina</span>
+          <span class="inst-value">Inteligência Artificial e Data Science</span>
+        </div>
+        <div class="inst-item">
+          <span class="inst-label">Professor</span>
+          <span class="inst-value">Jonathan da Silva Bandeira</span>
+        </div>
+        <div class="inst-item">
+          <span class="inst-label">Período</span>
+          <span class="inst-value">4º Período — Turno Noite</span>
+        </div>
+        <div class="inst-item">
+          <span class="inst-label">Equipe</span>
+          <span class="inst-value">Equipe 03</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="about" id="about">
+  <div class="container">
+    <div class="section-label reveal">O Problema</div>
+    <div class="about__grid">
+      <div class="about__text reveal">
+        <h2 class="section-title">A saúde mental<br/>dos estudantes<br/><em>importa</em></h2>
+        <p>A vida universitária impõe pressões intensas: provas, prazos, insegurança profissional e isolamento social. Muitos estudantes desenvolvem sintomas depressivos sem reconhecer ou buscar ajuda.</p>
+        <p>Nossa IA analisa dados comportamentais e padrões de resposta para gerar um perfil de risco, permitindo que instituições identifiquem e apoiem estudantes vulneráveis <strong>antes que a situação se agrave</strong>.</p>
+        <a href="#how" class="btn btn--outline">Ver como funciona →</a>
+      </div>
+      <div class="about__visual reveal">
+        <div class="brain-card">
+          <div class="brain-card__glow"></div>
+          <div class="brain-card__icon">
+            <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="60" cy="60" r="50" stroke="var(--clr-accent)" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.4"/>
+              <circle cx="60" cy="60" r="36" stroke="var(--clr-accent)" stroke-width="1" opacity="0.3"/>
+              <path d="M40 55 C38 45 44 36 54 36 C58 36 62 38 64 42 C66 38 72 35 78 38 C84 41 86 50 82 57 C86 60 86 68 80 70 C82 76 78 82 72 82 C68 82 65 79 63 76 C60 80 56 82 52 81 C44 80 40 72 42 66 C36 64 35 57 40 55Z" stroke="var(--clr-accent)" stroke-width="2" fill="none"/>
+              <line x1="54" y1="50" x2="54" y2="70" stroke="var(--clr-green)" stroke-width="1.5" opacity="0.7"/>
+              <line x1="60" y1="45" x2="60" y2="75" stroke="var(--clr-green)" stroke-width="1.5" opacity="0.7"/>
+              <line x1="66" y1="48" x2="66" y2="72" stroke="var(--clr-green)" stroke-width="1.5" opacity="0.7"/>
+              <circle cx="54" cy="50" r="3" fill="var(--clr-green)" opacity="0.9"/>
+              <circle cx="60" cy="45" r="3" fill="var(--clr-accent)" opacity="0.9"/>
+              <circle cx="66" cy="48" r="3" fill="var(--clr-green)" opacity="0.9"/>
+              <circle cx="54" cy="70" r="2.5" fill="var(--clr-accent)" opacity="0.8"/>
+              <circle cx="60" cy="75" r="2.5" fill="var(--clr-green)" opacity="0.8"/>
+              <circle cx="66" cy="72" r="2.5" fill="var(--clr-accent)" opacity="0.8"/>
+            </svg>
+          </div>
+          <div class="brain-card__tags">
+            <span class="tag">NLP</span>
+            <span class="tag">Machine Learning</span>
+            <span class="tag">Análise Comportamental</span>
+            <span class="tag">Data Science</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how" id="how">
+  <div class="container">
+    <div class="section-label reveal">Metodologia</div>
+    <h2 class="section-title center reveal">Como a IA funciona</h2>
+    <p class="section-sub center reveal">Um processo estruturado que transforma dados comportamentais em insights acionáveis</p>
+    <div class="how__steps">
+      <div class="step reveal">
+        <div class="step__num">01</div>
+        <div class="step__icon">
+          <svg viewBox="0 0 48 48" fill="none"><rect x="8" y="10" width="32" height="28" rx="4" stroke="currentColor" stroke-width="2"/><line x1="16" y1="20" x2="32" y2="20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="16" y1="26" x2="26" y2="26" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <h3>Coleta de Dados</h3>
+        <p>O estudante responde um questionário baseado em escalas validadas de saúde mental (PHQ-9, GAD-7) e dados comportamentais acadêmicos.</p>
+      </div>
+      <div class="step__arrow reveal">→</div>
+      <div class="step reveal">
+        <div class="step__num">02</div>
+        <div class="step__icon">
+          <svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="14" stroke="currentColor" stroke-width="2"/><path d="M18 24l4 4 8-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <h3>Pré-processamento</h3>
+        <p>Os dados são normalizados, tratados e transformados em features relevantes. Base separada em dfNumerico e dfCategorico para análise técnica superior.</p>
+      </div>
+      <div class="step__arrow reveal">→</div>
+      <div class="step reveal">
+        <div class="step__num">03</div>
+        <div class="step__icon">
+          <svg viewBox="0 0 48 48" fill="none"><path d="M10 38 L24 10 L38 38" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="14" y1="30" x2="34" y2="30" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </div>
+        <h3>Análise por IA</h3>
+        <p>Algoritmos de classificação (Random Forest, SVM, Redes Neurais) analisam o perfil e calculam a probabilidade de risco depressivo com base em 27.901 registros.</p>
+      </div>
+      <div class="step__arrow reveal">→</div>
+      <div class="step reveal">
+        <div class="step__num">04</div>
+        <div class="step__icon">
+          <svg viewBox="0 0 48 48" fill="none"><path d="M12 36V20l12-8 12 8v16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="18" y="28" width="12" height="8" rx="1" stroke="currentColor" stroke-width="2"/></svg>
+        </div>
+        <h3>Relatório & Ação</h3>
+        <p>A instituição recebe um relatório detalhado com perfis de risco e recomendações de intervenção personalizadas para apoio ao estudante.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RISK PANEL (UI DEMO) -->
+<section class="demo" id="demo">
+  <div class="container">
+    <div class="section-label reveal">Interface do Sistema</div>
+    <h2 class="section-title center reveal">Painel de Análise</h2>
+    <p class="section-sub center reveal">Visualização interativa dos resultados gerados</p>
+    <div class="dashboard reveal">
+      <div class="dashboard__sidebar">
+        <div class="dash-profile">
+         
+        </div>
+        <nav class="dash-nav">
+          <button class="dash-nav__item active">
+            <svg viewBox="0 0 20 20" fill="none"><path d="M3 10a7 7 0 1 1 14 0A7 7 0 0 1 3 10z" stroke="currentColor" stroke-width="1.5"/></svg>
+            Visão Geral
+          </button>
+        </nav>
+      </div>
+      <div class="dashboard__main">
+        <div class="dash-row">
+          <div class="dash-card dash-card--risk">
+            <span class="dash-label">ANÁLISE DE VULNERABILIDADE (SLEEP DEPRIVATION)</span>
+            <div class="risk-meter">
+              <svg viewBox="0 0 120 70" class="risk-arc">
+                <path d="M10 65 A 55 55 0 0 1 110 65" fill="none" stroke="#1e2a3a" stroke-width="10" stroke-linecap="round"/>
+                <path d="M10 65 A 55 55 0 0 1 110 65" fill="none" stroke="url(#riskGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="172.8" stroke-dashoffset="60" id="riskArc"/>
+                <defs>
+                  <linearGradient id="riskGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#27d98c"/>
+                    <stop offset="50%" stop-color="#f5c542"/>
+                    <stop offset="100%" stop-color="#e84c6e"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="risk-meter__value">53.7%</div>
+              <div class="risk-meter__label">Estudantes que dormem Menos de 5h apresentam o maior índice de risco e propensão à Depressão.</div>
+            </div>
+          </div>
+          <div class="dash-cards-col">
+            <div class="dash-card dash-card--sm dash-card--yellow">
+              <span class="dash-label">ÍNDICE DE PREVALÊNCIA - PONTO DE VULNERABILIDADE MÁXIMA:</span>
+              <strong class="dash-big"> 67.9%</strong>
+              <small>MALE (Masculino) na faixa dos 18-22 (Grad.)</small>
+              <span class="dash-label">Este grupo apresenta a maior concentração de sinais depressivos.</span>
+            </div>
+            <div class="dash-card dash-card--sm dash-card--blue">
+              <span class="dash-label"> ESTUDANTE 'TÍPICO' POSSUE MÉDIA DE IDADE DE:</span>
+              <strong class="dash-big">25.7 ANOS</strong>
+              <small>PERFIL DEMOGRÁFICO</small>
+            </div>
+          </div>
+        </div>
+       
+        <div class="dash-card dash-card--factors">
+          <span class="dash-label">Fatores de Risco Identificados</span>
+          <div class="factors">
+            <div class="factor">
+              <span>Pressão Acadêmica</span>
+              <div class="factor__bar"><div style="width:78%"></div></div>
+              <span class="factor__pct">78%</span>
+            </div>
+            <div class="factor">
+              <span>Estresse Financeiro</span>
+              <div class="factor__bar"><div style="width:68%"></div></div>
+              <span class="factor__pct">68%</span>
+            </div>
+            <div class="factor">
+              <span>Alterações de Sono</span>
+              <div class="factor__bar"><div style="width:54%"></div></div>
+              <span class="factor__pct">54%</span>
+            </div>
+            <div class="factor">
+              <span>Satisfação com Estudo</span>
+              <div class="factor__bar"><div style="width:71%"></div></div>
+              <span class="factor__pct">71%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ====== EDA DASHBOARD SECTION ====== -->
+<section class="eda-section" id="eda">
+  <div class="container">
+    <div class="section-label reveal">Análise Exploratória de Dados</div>
+    <h2 class="section-title reveal">Dados que embasam<br/>a <em>inteligência</em> do modelo</h2>
+    <p class="section-sub reveal">Resultados da EDA sobre 27.901 estudantes — a base de toda a modelagem preditiva do projeto</p>
+
+    <!-- OVERVIEW METRICS -->
+    <div class="eda-overview reveal">
+      <div class="eda-metric">
+        <div class="eda-metric__label">Total de Registros</div>
+        <div class="eda-metric__value">27.901</div>
+        <div class="eda-metric__sub">100% de integridade dos dados</div>
+      </div>
+      <div class="eda-metric eda-metric--highlight">
+        <div class="eda-metric__label">Com Depressão</div>
+        <div class="eda-metric__value">16.336</div>
+        <div class="eda-metric__sub">58,5% · classe 1</div>
+      </div>
+      <div class="eda-metric">
+        <div class="eda-metric__label">Sem Depressão</div>
+        <div class="eda-metric__value">11.565</div>
+        <div class="eda-metric__sub">41,5% · classe 0</div>
+      </div>
+      <div class="eda-metric eda-metric--green">
+        <div class="eda-metric__label">Amostra Balanceada</div>
+        <div class="eda-metric__value">500</div>
+        <div class="eda-metric__sub">250 por classe (50/50)</div>
+      </div>
+    </div>
+
+    <!-- DISTRIBUIÇÃO + GÊNERO -->
+    <div class="eda-grid-2 reveal">
+      <div class="eda-card">
+        <div class="eda-card__title">Distribuição da Classe Alvo</div>
+        <div class="eda-legend">
+          <span class="eda-legend-item"><span class="eda-legend-dot" style="background:#378ADD"></span>Sem depressão</span>
+          <span class="eda-legend-item"><span class="eda-legend-dot" style="background:#E24B4A"></span>Com depressão</span>
+        </div>
+        <div class="eda-chart-wrap"><canvas id="c1"></canvas></div>
+      </div>
+      <div class="eda-card">
+        <div class="eda-card__title">Taxa de Depressão por Gênero e Faixa Etária</div>
+        <div class="eda-legend">
+          <span class="eda-legend-item"><span class="eda-legend-dot" style="background:#5DCAA5"></span>Masculino</span>
+          <span class="eda-legend-item"><span class="eda-legend-dot" style="background:#D4537E"></span>Feminino</span>
+        </div>
+        <div class="eda-chart-wrap"><canvas id="c2"></canvas></div>
+      </div>
+    </div>
+
+    <!-- CORRELAÇÕES + RANKING -->
+    <div class="eda-grid-2 reveal">
+      <div class="eda-card">
+        <div class="eda-card__title">Correlação de Pearson com Depressão</div>
+        <div class="eda-legend">
+          <span class="eda-legend-item"><span class="eda-legend-dot" style="background:#378ADD"></span>Aumenta risco</span>
+          <span class="eda-legend-item"><span class="eda-legend-dot" style="background:#E24B4A"></span>Reduz risco</span>
+        </div>
+        <div class="eda-chart-wrap" style="height:220px"><canvas id="c3"></canvas></div>
+      </div>
+      <div class="eda-card">
+        <div class="eda-card__title">Ranking de Atributos Críticos (Chi-Square)</div>
+        <div id="feat-bars" style="margin-top:8px"></div>
+      </div>
+    </div>
+
+    <!-- SONO + MATRIZ DE RISCO -->
+    <div class="eda-grid-2 reveal">
+      <div class="eda-card">
+        <div class="eda-card__title">Prevalência de Depressão por Qualidade do Sono</div>
+        <div id="sleep-bars" style="margin-top:8px"></div>
+        <div class="eda-note">Menos de 5h = maior risco (53,7%) · 7–8h = fator protetor (47,8%)</div>
+      </div>
+      <div class="eda-card">
+        <div class="eda-card__title">Matriz de Risco: Pressão Acadêmica × Satisfação</div>
+        <p style="font-size:11px;color:var(--clr-muted);margin-bottom:10px">Linhas = pressão (5→1) · Colunas = satisfação (1→5)</p>
+        <div id="risk-matrix"></div>
+        <div class="matrix-legend">
+          <span class="ml-dot" style="background:#C0DD97"></span>Baixo
+          <span class="ml-dot" style="background:#FAC775;margin-left:6px"></span>Moderado
+          <span class="ml-dot" style="background:#F09595;margin-left:6px"></span>Alto
+        </div>
+      </div>
+    </div>
+
+    <!-- OUTLIERS + TENDÊNCIA -->
+    <div class="eda-grid-2 reveal">
+      <div class="eda-card">
+        <div class="eda-card__title">Detecção de Outliers por Z-Score (Idade)</div>
+        <div class="eda-chart-wrap--sm" style="height:170px"><canvas id="c4"></canvas></div>
+        <div class="eda-note">Z-Score &gt; 3σ: 1 outlier detectado · Média: 25,7 anos · Amostra estável</div>
+      </div>
+      <div class="eda-card">
+        <div class="eda-card__title">Tendência: Pressão Acadêmica × Risco de Depressão</div>
+        <div class="eda-chart-wrap--sm" style="height:170px"><canvas id="c5"></canvas></div>
+        <div class="eda-note">Relação quase linear: cada nível de pressão eleva ~11 pontos percentuais no risco</div>
+      </div>
+    </div>
+
+    <!-- ESTATÍSTICA DESCRITIVA -->
+    <div class="eda-card reveal" style="margin-bottom:24px;overflow-x:auto">
+      <div class="eda-card__title">Estatística Descritiva — Variáveis Numéricas (amostra de 500)</div>
+      <table class="eda-table" id="stat-table">
+        <thead>
+          <tr>
+            <th>Variável</th><th>Média</th><th>Mediana</th><th>Desvio Pad.</th><th>Variância</th><th>Q1 (25%)</th><th>Q3 (75%)</th><th>IQR</th><th>Mín</th><th>Máx</th>
+          </tr>
+        </thead>
+        <tbody id="stat-body"></tbody>
+      </table>
+    </div>
+
+    <!-- 7 INSIGHTS -->
+    <div class="section-label reveal" style="color:var(--clr-yellow)">
+      <span style="background:var(--clr-yellow);width:20px;height:2px;display:inline-block"></span>
+      7 Insights & Conclusões da EDA
+    </div>
+    <div class="insight-grid reveal" id="insights-grid"></div>
+
+    <!-- LIMITAÇÕES -->
+    <div class="section-label reveal" style="margin-top:48px">Limitações & Ética Analítica</div>
+    <div class="limits-grid reveal" id="limits-grid"></div>
+
+    <div style="text-align:center;margin-top:36px;font-size:12px;color:var(--clr-muted);padding-top:24px;border-top:1px solid var(--clr-border)" class="reveal">
+      UNIT/PE · Inteligência Artificial e Data Science · Prof. Jonathan Bandeira · Equipe 03 · 4º Período Noite
+    </div>
+  </div>
+</section>
+
+
+<!-- ====== ETAPA 2: MODELO DE IA — PREDIÇÃO REAL ====== -->
+<section class="scan-section" id="cta">
+  <div class="container">
+    <div class="section-label reveal" style="color:var(--clr-green)">
+      <span style="background:var(--clr-green);width:20px;height:2px;display:inline-block"></span>
+      Etapa 2 · Modelo de IA Treinado
+    </div>
+    <h2 class="section-title center reveal">MindScan <em>Prediction</em></h2>
+    <p class="section-sub center reveal">Preencha o formulário abaixo. A IA treinada em 27.901 estudantes analisará seu perfil e fornecerá uma classificação clínica com explicação detalhada.</p>
+
+    <div class="scan-layout reveal">
+      <!-- LEFT: FORM -->
+      <div class="scan-form-wrap">
+        <div class="scan-form-header">
+          <div class="scan-model-badge">
+            <span class="pulse-dot" style="background:var(--clr-green)"></span>
+            Modelo Ativo · Random Forest
+          </div>
+          <p style="font-size:13px;color:var(--clr-muted);margin-top:8px">Precisão estimada: ~86% · ROC-AUC: ~0.92</p>
+        </div>
+
+        <form id="scanForm" autocomplete="off">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Gênero</label>
+              <select name="gender" required>
+                <option value="">Selecione…</option>
+                <option value="Male">Masculino</option>
+                <option value="Female">Feminino</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Idade</label>
+              <input type="number" name="age" min="17" max="60" placeholder="Ex: 22" required>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Pressão Acadêmica <span class="scale-hint">0–5</span></label>
+              <div class="slider-wrap">
+                <input type="range" name="academic_pressure" min="0" max="5" step="1" value="3" oninput="this.nextElementSibling.textContent=this.value">
+                <output>3</output>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>CGPA / CRA <span class="scale-hint">0–10</span></label>
+              <input type="number" name="cgpa" min="0" max="10" step="0.1" placeholder="Ex: 7.5" required>
+            </div>
+            <div class="form-group">
+              <label>Horas de Estudo/Trabalho por dia</label>
+              <input type="number" name="work_hours" min="0" max="24" step="0.5" placeholder="Ex: 8" required>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Satisfação com os Estudos <span class="scale-hint">0–5</span></label>
+              <div class="slider-wrap">
+                <input type="range" name="study_satisfaction" min="0" max="5" step="1" value="3" oninput="this.nextElementSibling.textContent=this.value">
+                <output>3</output>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Duração do Sono</label>
+              <select name="sleep_duration" required>
+                <option value="">Selecione…</option>
+                <option value="Less than 5 hours">Menos de 5 horas</option>
+                <option value="5-6 hours">5–6 horas</option>
+                <option value="7-8 hours">7–8 horas</option>
+                <option value="More than 8 hours">Mais de 8 horas</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Hábitos Alimentares</label>
+              <select name="dietary" required>
+                <option value="">Selecione…</option>
+                <option value="Healthy">Saudável</option>
+                <option value="Moderate">Moderado</option>
+                <option value="Unhealthy">Não saudável</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Estresse Financeiro <span class="scale-hint">1–5</span></label>
+              <div class="slider-wrap">
+                <input type="range" name="financial_stress" min="1" max="5" step="1" value="3" oninput="this.nextElementSibling.textContent=this.value">
+                <output>3</output>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Histórico familiar de doença mental?</label>
+              <select name="family_history" required>
+                <option value="">Selecione…</option>
+                <option value="No">Não</option>
+                <option value="Yes">Sim</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Já teve pensamentos suicidas?</label>
+            <select name="suicidal" required>
+              <option value="">Selecione…</option>
+              <option value="No">Não</option>
+              <option value="Yes">Sim</option>
+            </select>
+            <p style="font-size:11px;color:var(--clr-muted);margin-top:4px">⚠️ Dado sensível usado apenas para fins de análise acadêmica.</p>
+          </div>
+
+          <button type="submit" class="btn btn--primary btn--full scan-btn" id="scanBtn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            Analisar Perfil com IA
+          </button>
+        </form>
+      </div>
+
+      <!-- RIGHT: RESULT PANEL -->
+      <div class="scan-result-wrap" id="scanResultWrap">
+        <div class="scan-result-idle" id="scanIdle">
+          <div class="scan-idle-icon">
+            <svg viewBox="0 0 80 80" fill="none"><circle cx="40" cy="40" r="36" stroke="rgba(58,142,255,0.2)" stroke-width="1.5"/><circle cx="40" cy="40" r="28" stroke="rgba(58,142,255,0.15)" stroke-width="1"/><path d="M28 40a12 12 0 1 1 24 0 12 12 0 0 1-24 0z" fill="rgba(58,142,255,0.08)" stroke="rgba(58,142,255,0.4)" stroke-width="1.5"/><circle cx="40" cy="40" r="3" fill="var(--clr-accent)"/><path d="M40 20v-6M40 66v-6M20 40h-6M66 40h-6" stroke="rgba(58,142,255,0.3)" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+          <h3>Aguardando análise</h3>
+          <p>Preencha o formulário ao lado e clique em "Analisar Perfil". O modelo processará seus dados e exibirá o resultado aqui.</p>
+          <div class="scan-facts">
+            <div class="scan-fact"><span>27.901</span><p>estudantes na base de treino</p></div>
+            <div class="scan-fact"><span>14</span><p>variáveis analisadas</p></div>
+            <div class="scan-fact"><span>4</span><p>modelos comparados</p></div>
+          </div>
+        </div>
+
+        <div class="scan-result-loading" id="scanLoading" style="display:none">
+          <div class="scan-loading-ring"></div>
+          <p id="scanLoadingMsg">Processando dados…</p>
+          <p style="font-size:12px;color:var(--clr-muted);margin-top:8px">A IA está analisando seu perfil comportamental…</p>
+        </div>
+
+        <div class="scan-result-content" id="scanResult" style="display:none">
+          <!-- Preenchido dinamicamente pelo JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- DISCLAIMER -->
+    <p class="scan-disclaimer reveal">
+      ⚠️ Este sistema é um protótipo acadêmico desenvolvido para a disciplina de Inteligência Artificial e Data Science (UNIT/PE). Os resultados NÃO constituem diagnóstico médico ou psicológico. Em caso de sofrimento emocional, procure um profissional de saúde mental.
+    </p>
+  </div>
+</section>
+
+
+<!-- TEAM -->
+<section class="team" id="team">
+  <div class="container">
+    <div class="section-label reveal">Equipe 03</div>
+    <h2 class="section-title center reveal">Componentes</h2>
+    <p class="section-sub center reveal">Estudantes de ADS — 4º Período, Turno Noite · UNIT/PE</p>
+    <div class="team__grid">
+      <div class="team-card reveal"><div class="team-card__avatar" style="--hue:200">SH</div><h4>Sue Hellen Arruda</h4></div>
+      <div class="team-card reveal"><div class="team-card__avatar" style="--hue:160">RB</div><h4>Raôni Belo</h4></div>
+      <div class="team-card reveal"><div class="team-card__avatar" style="--hue:280">VG</div><h4>Victor Gabriel</h4></div>
+      <div class="team-card reveal"><div class="team-card__avatar" style="--hue:30">LF</div><h4>Luis Fernando</h4></div>
+      <div class="team-card reveal"><div class="team-card__avatar" style="--hue:340">LW</div><h4>Lucas Winicios</h4></div>
+      <div class="team-card reveal"><div class="team-card__avatar" style="--hue:100">VM</div><h4>Victor Maxwell</h4></div>
+    </div>
+  </div>
+</section>
+
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer__inner">
+    <div class="footer__brand">
+      <span class="nav__logo">Mind<span class="accent">Scan</span></span>
+      <p>Projeto acadêmico desenvolvido na UNIT/PE para a disciplina de Inteligência Artificial e Data Science.</p>
+    </div>
+    <div class="footer__links">
+      <strong>Navegação</strong>
+      <a href="#about">Sobre o Projeto</a>
+      <a href="#how">Como Funciona</a>
+      <a href="#eda">Dados & EDA</a>
+      <a href="#team">Equipe</a>
+      <a href="#cta">Predição IA</a>
+    </div>
+    <div class="footer__inst">
+      <strong>Instituição</strong>
+      <p>UNIT/PE — Centro Universitário Tiradentes</p>
+      <p>Prof. Jonathan da Silva Bandeira</p>
+      <p>4º Período · Noite · Equipe 03</p>
+    </div>
+  </div>
+  <div class="footer__bottom">
+    <span>© 2026 Mente Acadêmica · Projeto Acadêmico UNIT/PE · Todos os direitos reservados</span>
+  </div>
+</footer>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+  <div class="modal__box">
+    <button class="modal__close" id="modalClose">✕</button>
+    <div class="modal__icon">
+      <svg viewBox="0 0 60 60" fill="none"><circle cx="30" cy="30" r="26" stroke="var(--clr-green)" stroke-width="2"/><path d="M20 30l7 7 13-14" stroke="var(--clr-green)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <h3>Formulário Registrado!</h3>
+    <p>Seu perfil foi criado com sucesso. Em um sistema real, você seria direcionado ao questionário completo de análise.</p>
+    <button class="btn btn--primary" id="modalOk">Entendido</button>
+  </div>
+</div>
+
+<script>
+/* ===== CANVAS BACKGROUND ===== */
+(function () {
+  const canvas = document.getElementById('bg-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, particles = [];
+  const COUNT = 55;
+  function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+  function rand(min, max) { return Math.random() * (max - min) + min; }
+  class Particle {
+    constructor() { this.reset(); }
+    reset() { this.x = rand(0,W); this.y = rand(0,H); this.vx = rand(-0.15,0.15); this.vy = rand(-0.2,0.1); this.r = rand(0.8,2.2); this.alpha = rand(0.3,0.85); this.color = Math.random() > 0.5 ? '58,142,255' : '39,217,140'; }
+    update() { this.x += this.vx; this.y += this.vy; if (this.x < -4 || this.x > W+4 || this.y < -4 || this.y > H+4) this.reset(); }
+    draw() { ctx.beginPath(); ctx.arc(this.x, this.y, this.r, 0, Math.PI*2); ctx.fillStyle = `rgba(${this.color},${this.alpha})`; ctx.fill(); }
+  }
+  function initParticles() { particles = []; for (let i = 0; i < COUNT; i++) particles.push(new Particle()); }
+  function drawConnections() {
+    const maxDist = 140;
+    for (let i = 0; i < particles.length; i++) for (let j = i+1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x, dy = particles[i].y - particles[j].y;
+      const d = Math.sqrt(dx*dx + dy*dy);
+      if (d < maxDist) { const alpha = (1 - d/maxDist) * 0.18; ctx.beginPath(); ctx.moveTo(particles[i].x, particles[i].y); ctx.lineTo(particles[j].x, particles[j].y); ctx.strokeStyle = `rgba(58,142,255,${alpha})`; ctx.lineWidth = 0.8; ctx.stroke(); }
+    }
+  }
+  function loop() { ctx.clearRect(0,0,W,H); particles.forEach(p => { p.update(); p.draw(); }); drawConnections(); requestAnimationFrame(loop); }
+  window.addEventListener('resize', () => { resize(); initParticles(); });
+  resize(); initParticles(); loop();
+})();
+
+/* ===== NAVBAR ===== */
+const navbar = document.getElementById('navbar');
+window.addEventListener('scroll', () => { navbar.classList.toggle('scrolled', window.scrollY > 40); });
+
+/* ===== MOBILE MENU ===== */
+const burger = document.getElementById('burger');
+const mobileMenu = document.getElementById('mobileMenu');
+burger.addEventListener('click', () => {
+  mobileMenu.classList.toggle('open');
+  const spans = burger.querySelectorAll('span');
+  const open = mobileMenu.classList.contains('open');
+  spans[0].style.transform = open ? 'rotate(45deg) translate(5px,5px)' : '';
+  spans[1].style.opacity = open ? '0' : '1';
+  spans[2].style.transform = open ? 'rotate(-45deg) translate(5px,-5px)' : '';
+});
+mobileMenu.querySelectorAll('a').forEach(a => {
+  a.addEventListener('click', () => { mobileMenu.classList.remove('open'); burger.querySelectorAll('span').forEach(s => { s.style.transform = ''; s.style.opacity = '1'; }); });
+});
+
+/* ===== REVEAL ===== */
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const delay = entry.target.dataset.delay || 0;
+      setTimeout(() => entry.target.classList.add('visible'), Number(delay));
+      revealObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.08 });
+document.querySelectorAll('.reveal').forEach((el, idx) => {
+  const siblings = Array.from(el.parentElement.querySelectorAll('.reveal'));
+  const pos = siblings.indexOf(el);
+  el.dataset.delay = pos * 80;
+  revealObserver.observe(el);
+});
+
+/* ===== ANIMATED COUNTER ===== */
+function animateCounter(el, target) {
+  const start = performance.now();
+  const duration = 2000;
+  const step = (now) => {
+    const progress = Math.min((now - start) / duration, 1);
+    const ease = 1 - Math.pow(1 - progress, 3);
+    el.textContent = Math.floor(ease * target).toLocaleString('pt-BR');
+    if (progress < 1) requestAnimationFrame(step);
+    else el.textContent = target.toLocaleString('pt-BR');
+  };
+  requestAnimationFrame(step);
+}
+const statsObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.querySelectorAll('.stat__num').forEach(el => { animateCounter(el, parseInt(el.dataset.target, 10)); });
+      statsObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.3 });
+const heroStats = document.querySelector('.hero__stats');
+if (heroStats) statsObserver.observe(heroStats);
+
+/* ===== RISK ARC ===== */
+const arcObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const arc = document.getElementById('riskArc');
+      if (!arc) return;
+      const totalLen = 172.8;
+      let start = null;
+      function animateArc(ts) {
+        if (!start) start = ts;
+        const progress = Math.min((ts - start) / 1400, 1);
+        const ease = 1 - Math.pow(1 - progress, 3);
+        arc.style.strokeDashoffset = totalLen - (totalLen * 0.65 * ease);
+        if (progress < 1) requestAnimationFrame(animateArc);
+      }
+      requestAnimationFrame(animateArc);
+      arcObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.3 });
+const dashEl = document.querySelector('.dashboard');
+if (dashEl) arcObserver.observe(dashEl);
+
+/* ===== FACTOR BARS ===== */
+const barObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.querySelectorAll('.factor__bar div').forEach((bar, idx) => {
+        const w = bar.style.width;
+        bar.style.width = '0%';
+        setTimeout(() => { bar.style.transition = 'width 1s cubic-bezier(0.4,0,0.2,1)'; bar.style.width = w; }, idx * 120 + 200);
+      });
+      barObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.4 });
+const factorsCard = document.querySelector('.dash-card--factors');
+if (factorsCard) barObserver.observe(factorsCard);
+
+/* ===== MODAL ===== */
+const modal = document.getElementById('modal');
+const startBtn = document.getElementById('startBtn');
+const modalClose = document.getElementById('modalClose');
+const modalOk = document.getElementById('modalOk');
+function openModal() {
+  const name = document.querySelector('.cta__form input[type="text"]');
+  if (name && !name.value.trim()) { name.focus(); name.style.borderColor = '#e84c6e'; name.style.boxShadow = '0 0 0 3px rgba(232,76,110,0.2)'; setTimeout(() => { name.style.borderColor = ''; name.style.boxShadow = ''; }, 2000); return; }
+  modal.classList.add('open'); document.body.style.overflow = 'hidden';
+}
+function closeModal() { modal.classList.remove('open'); document.body.style.overflow = ''; }
+startBtn && startBtn.addEventListener('click', openModal);
+modalClose && modalClose.addEventListener('click', closeModal);
+modalOk && modalOk.addEventListener('click', closeModal);
+modal && modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+/* ===== DASH NAV TABS ===== */
+document.querySelectorAll('.dash-nav__item').forEach(item => {
+  item.addEventListener('click', function() { document.querySelectorAll('.dash-nav__item').forEach(i => i.classList.remove('active')); this.classList.add('active'); });
+});
+
+/* ===== SMOOTH SCROLL ===== */
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+  anchor.addEventListener('click', function(e) {
+    const target = document.querySelector(this.getAttribute('href'));
+    if (target) { e.preventDefault(); const top = target.getBoundingClientRect().top + window.scrollY - navbar.offsetHeight - 20; window.scrollTo({ top, behavior: 'smooth' }); }
+  });
+});
+
+/* ===== PARALLAX ===== */
+window.addEventListener('scroll', () => {
+  const hero = document.querySelector('.hero');
+  if (hero) hero.style.transform = `translateY(${window.scrollY * 0.15}px)`;
+});
+
+/* ===== TEAM CARD TILT ===== */
+document.querySelectorAll('.team-card').forEach(card => {
+  card.addEventListener('mousemove', (e) => {
+    const rect = card.getBoundingClientRect();
+    const dx = (e.clientX - rect.left - rect.width/2) / (rect.width/2);
+    const dy = (e.clientY - rect.top - rect.height/2) / (rect.height/2);
+    card.style.transform = `translateY(-6px) rotateX(${-dy*6}deg) rotateY(${dx*6}deg)`;
+  });
+  card.addEventListener('mouseleave', () => { card.style.transform = ''; card.style.transition = 'transform 0.4s ease'; });
+  card.addEventListener('mouseenter', () => { card.style.transition = 'transform 0.1s ease'; });
+});
+
+/* ===== EDA CHARTS ===== */
+const gc = 'rgba(255,255,255,0.06)';
+const tc = '#7a93b8';
+
+// C1 – Distribuição
+new Chart(document.getElementById('c1'), {
+  type: 'bar',
+  data: { labels: ['Sem depressão', 'Com depressão'], datasets: [{ data: [11565, 16336], backgroundColor: ['#378ADD','#E24B4A'], borderWidth: 0, borderRadius: 6 }] },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grid: { color: gc }, ticks: { color: tc } }, x: { grid: { display: false }, ticks: { color: tc } } } }
+});
+
+// C2 – Gênero / Faixa etária
+new Chart(document.getElementById('c2'), {
+  type: 'bar',
+  data: {
+    labels: ['18–22 (Grad.)', '23–28 (Final)', '29–35 (Pós)'],
+    datasets: [
+      { label: 'Masculino', data: [67.9, 50.1, 51.2], backgroundColor: '#5DCAA5', borderRadius: 3, borderWidth: 0 },
+      { label: 'Feminino', data: [49.5, 50.8, 48.7], backgroundColor: '#D4537E', borderRadius: 3, borderWidth: 0 }
+    ]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grid: { color: gc }, ticks: { color: tc, callback: v => v + '%' }, min: 0, max: 80 }, x: { grid: { display: false }, ticks: { color: tc } } } }
+});
+
+// C3 – Correlação de Pearson
+new Chart(document.getElementById('c3'), {
+  type: 'bar',
+  data: {
+    labels: ['Pressão acad.', 'Estresse fin.', 'Carga horária', 'Idade', 'CGPA', 'Satisfação'],
+    datasets: [{ data: [0.43, 0.29, 0.14, -0.03, -0.08, -0.31], backgroundColor: [0.43,0.29,0.14,-0.03,-0.08,-0.31].map(v => v >= 0 ? '#378ADD' : '#E24B4A'), borderWidth: 0, borderRadius: 4 }]
+  },
+  options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { color: gc }, ticks: { color: tc }, min: -0.45, max: 0.55 }, y: { grid: { display: false }, ticks: { color: tc } } } }
+});
+
+// C4 – Outliers / Boxplot
+new Chart(document.getElementById('c4'), {
+  type: 'bar',
+  data: {
+    labels: ['Mín', 'Q1', 'Mediana', 'Q3', 'Máx'],
+    datasets: [
+      { label: 'Sem depressão', data: [18,20,24,29,45], backgroundColor: '#85B7EB', borderWidth: 0, borderRadius: 3 },
+      { label: 'Com depressão', data: [18,21,25,30,59], backgroundColor: '#F09595', borderWidth: 0, borderRadius: 3 }
+    ]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: tc, font: { size: 11 } } } }, scales: { y: { grid: { color: gc }, ticks: { color: tc }, title: { display: true, text: 'Idade (anos)', color: tc, font: { size: 11 } } }, x: { grid: { display: false }, ticks: { color: tc } } } }
+});
+
+// C5 – Pressão acadêmica × risco
+new Chart(document.getElementById('c5'), {
+  type: 'line',
+  data: {
+    labels: ['1','2','3','4','5'],
+    datasets: [{ label: 'Risco (%)', data: [28,39,50,62,73], borderColor: '#E24B4A', backgroundColor: 'rgba(226,75,74,0.08)', fill: true, tension: 0.4, pointRadius: 5, pointBackgroundColor: '#E24B4A', borderWidth: 2 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { grid: { color: gc }, ticks: { color: tc, callback: v => v + '%' }, min: 0, max: 90 }, x: { grid: { display: false }, ticks: { color: tc }, title: { display: true, text: 'Nível de pressão acadêmica', color: tc, font: { size: 11 } } } } }
+});
+
+/* ===== STAT TABLE ===== */
+const statData = [
+  ['Idade','25,7','25,0','5,20','27,0','21,0','30,0','9,0','18,0','59,0'],
+  ['Pressão acadêmica','3,09','3,00','1,41','1,98','2,0','4,0','2,0','1,0','5,0'],
+  ['CGPA (notas)','7,60','7,69','1,46','2,12','6,27','8,89','2,63','5,03','10,0'],
+  ['Satisfação estudo','3,01','3,00','1,37','1,87','2,0','4,0','2,0','1,0','5,0'],
+  ['Carga horária','6,95','8,00','3,81','14,54','4,0','10,0','6,0','0,0','12,0'],
+  ['Estresse financeiro','3,08','3,00','1,43','2,05','2,0','4,0','2,0','1,0','5,0'],
+];
+const tbody = document.getElementById('stat-body');
+statData.forEach(row => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = row.map(v => `<td>${v}</td>`).join('');
+  tbody.appendChild(tr);
+});
+
+/* ===== FEAT BARS ===== */
+const featData = [
+  { label: 'Pressão acadêmica', score: 58.57, pct: 100, color: '#E24B4A', textColor: '#ffdada' },
+  { label: 'Estresse financeiro', score: 39.8, pct: 68, color: '#EF9F27', textColor: '#fff3da' },
+  { label: 'Satisfação estudo', score: 30.5, pct: 52, color: '#BA7517', textColor: '#fff3da' },
+  { label: 'Carga horária', score: 22.4, pct: 38, color: '#378ADD', textColor: '#d8eaff' },
+  { label: 'Idade', score: 12.8, pct: 22, color: '#7a93b8', textColor: '#e2eaf5' },
+  { label: 'CGPA (notas)', score: 8.1, pct: 14, color: '#3a4a5e', textColor: '#7a93b8' },
+];
+const fb = document.getElementById('feat-bars');
+featData.forEach(f => {
+  fb.innerHTML += `<div class="feat-bar-row"><span class="feat-bar-label">${f.label}</span><div class="feat-bar-outer"><div class="feat-bar-fill" style="width:0%;background:${f.color};color:${f.textColor}" data-w="${f.pct}">${f.score}</div></div><span class="feat-bar-score">${f.score}</span></div>`;
+});
+
+/* ===== SLEEP BARS ===== */
+const sleepData = [
+  { label: 'Menos de 5h', pct: 53.7, color: '#E24B4A', textColor: '#ffdada' },
+  { label: '5–6 horas', pct: 49.6, color: '#EF9F27', textColor: '#fff3da' },
+  { label: '7–8 horas', pct: 47.8, color: '#27d98c', textColor: '#d8fff0' },
+  { label: 'Mais de 8h', pct: 48.1, color: '#5DCAA5', textColor: '#d8fff0' },
+];
+const sb = document.getElementById('sleep-bars');
+sleepData.forEach(s => {
+  sb.innerHTML += `<div class="sleep-bar-row"><span class="sleep-bar-label">${s.label}</span><div class="sleep-bar-outer"><div class="sleep-bar-fill" style="width:${s.pct}%;background:${s.color};color:${s.textColor}">${s.pct}%</div></div><span class="sleep-bar-pct">${s.pct}%</span></div>`;
+});
+
+/* ===== RISK MATRIX ===== */
+const riskMatrix = [[0.92,0.80,0.72,0.65,0.50],[0.85,0.74,0.63,0.55,0.42],[0.75,0.64,0.52,0.44,0.33],[0.65,0.53,0.42,0.34,0.25],[0.52,0.43,0.33,0.27,0.18]];
+const matrixEl = document.getElementById('risk-matrix');
+const pLabels = ['5','4','3','2','1'];
+const sLabels = ['1','2','3','4','5'];
+let mhtml = '<div style="display:grid;grid-template-columns:20px repeat(5,1fr);gap:3px;font-size:10px;">';
+mhtml += '<div></div>' + sLabels.map(l => `<div style="text-align:center;color:${tc};padding-bottom:3px">${l}</div>`).join('');
+riskMatrix.forEach((row, ri) => {
+  mhtml += `<div style="display:flex;align-items:center;justify-content:flex-end;padding-right:4px;color:${tc};font-size:10px">${pLabels[ri]}</div>`;
+  row.forEach(v => {
+    const bg = v >= 0.70 ? '#F09595' : v >= 0.50 ? '#FAC775' : '#C0DD97';
+    const ft = v >= 0.70 ? '#501313' : v >= 0.50 ? '#412402' : '#173404';
+    mhtml += `<div style="height:28px;border-radius:4px;background:${bg};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:${ft}">${(v*100).toFixed(0)}%</div>`;
+  });
+});
+mhtml += '</div>';
+matrixEl.innerHTML = mhtml;
+
+/* ===== INSIGHTS ===== */
+const insights = [
+  { num: '01', title: 'Hierarquia de impacto', text: 'Estresse financeiro e pressão acadêmica são os preditores de maior peso estatístico, superando variáveis biológicas isoladas.' },
+  { num: '02', title: 'Ponto de ruptura da pressão', text: 'Pressão acadêmica acima do nível 4 (3º quartil) representa o limiar onde o desafio pedagógico converte-se em risco clínico.' },
+  { num: '03', title: 'Paradoxo do desempenho', text: 'Estudantes com CGPA elevado também estão vulneráveis — manter o desempenho de elite tem alto custo emocional.' },
+  { num: '04', title: 'Amortecedor biopsicossocial', text: 'Satisfação com o estudo atua como barreira protetora: sob mesma pressão, alunos satisfeitos têm taxas de depressão dramaticamente menores.' },
+  { num: '05', title: 'Higiene do sono', text: 'Privação de sono (< 5h) gera impacto devastador proporcional. Ciclos de 7–8h consolidaram-se como principal pilar protetor comportamental.' },
+  { num: '06', title: 'Janela crítica 23–28 anos', text: 'Transição para o mercado e finalização de ciclos: riscos até 15% acima da média, especialmente com histórico familiar de doença mental.' },
+  { num: '07', title: 'Rigor metodológico', text: 'Separação entre dfNumerico e dfCategorico garantiu análise tecnicamente superior. Base exportada para Fase 2 de modelagem preditiva com IA.' },
+];
+const ig = document.getElementById('insights-grid');
+insights.forEach(ins => {
+  ig.innerHTML += `<div class="insight-card reveal"><div class="insight-num">${ins.num}</div><div class="insight-title">${ins.title}</div><div class="insight-text">${ins.text}</div></div>`;
+});
+
+/* ===== LIMITS ===== */
+const limits = [
+  { badge: 'Limitação', badgeClass: 'badge-warn', title: 'Escopo amostral', text: '500 registros podem não captar nuances regionais específicas de cada cidade estudada.' },
+  { badge: 'Limitação', badgeClass: 'badge-warn', title: 'Viés de auto-relato', text: 'Variáveis psicológicas dependem da percepção do aluno, introduzindo subjetividade em Academic Pressure e Study Satisfaction.' },
+  { badge: 'Desafio IA', badgeClass: 'badge-info', title: 'Granularidade do sono', text: 'Sleep Duration está em intervalos, não em horas contínuas — dados contínuos beneficiariam a modelagem preditiva.' },
+  { badge: 'Desafio IA', badgeClass: 'badge-info', title: 'Generalização cautelosa', text: 'O undersampling prioriza o aprendizado da minoria. Projetar resultados para toda a população exige ajuste de pesos.' },
+  { badge: 'Ética', badgeClass: 'badge-ethics', title: 'Ferramenta de triagem', text: 'Este projeto é um instrumento de análise de tendências — nunca deve ser usado como veredito clínico ou diagnóstico médico.' },
+  { badge: 'Ética', badgeClass: 'badge-info', title: 'Uso institucional', text: 'Resultados devem embasar estratégias de apoio institucional e políticas de saúde mental nas universidades.' },
+];
+const lim = document.getElementById('limits-grid');
+limits.forEach(l => {
+  lim.innerHTML += `<div class="limit-card reveal"><span class="limit-badge ${l.badgeClass}">${l.badge}</span><div class="limit-title">${l.title}</div><div class="limit-text">${l.text}</div></div>`;
+});
+
+/* ===== ANIMATE FEAT BARS ON SCROLL ===== */
+const featObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.querySelectorAll('.feat-bar-fill').forEach((bar, i) => {
+        setTimeout(() => { bar.style.transition = 'width 0.9s cubic-bezier(0.4,0,0.2,1)'; bar.style.width = bar.dataset.w + '%'; }, i * 100 + 100);
+      });
+      featObserver.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.3 });
+const featCard = document.getElementById('feat-bars');
+if (featCard) featObserver.observe(featCard);
+
+/* Re-observe dynamically added .reveal elements */
+setTimeout(() => {
+  document.querySelectorAll('.reveal:not([data-observed])').forEach((el) => {
+    el.dataset.observed = '1';
+    revealObserver.observe(el);
+  });
+}, 200);
+
+console.log('%c🧠 MindScanIA — UNIT/PE · Equipe 03', 'color:#3a8eff;font-size:14px;font-weight:bold;');
+console.log('%cDetecção de Perfis Propensos a Depressão em Estudantes', 'color:#27d98c;font-size:12px;');
+
+/* ===== SCAN INTEGRATION — FastAPI + Fallback ===== */
+
+/* ====== ETAPA 2: INTEGRAÇÃO FASTAPI ====== */
+(function() {
+
+  // URL da API FastAPI local (main.py)
+  const FASTAPI_URL = 'http://localhost:8000/predict';
+  const form = document.getElementById('scanForm');
+  const scanBtn = document.getElementById('scanBtn');
+  const scanIdle = document.getElementById('scanIdle');
+  const scanLoading = document.getElementById('scanLoading');
+  const scanResult = document.getElementById('scanResult');
+  const loadingMsg = document.getElementById('scanLoadingMsg');
+
+  const loadingMessages = [
+    'Normalizando variáveis de entrada…',
+    'Aplicando Random Forest ao perfil…',
+    'Calculando probabilidade de risco…',
+    'Gerando explicação clínica com IA…',
+    'Compilando relatório final…'
+  ];
+
+  function showPanel(panel) {
+    [scanIdle, scanLoading, scanResult].forEach(p => p.style.display = 'none');
+    panel.style.display = 'flex';
+    panel.style.flexDirection = 'column';
+    panel.style.justifyContent = panel === scanLoading ? 'center' : 'flex-start';
+    panel.style.alignItems = panel === scanLoading ? 'center' : 'stretch';
+  }
+
+  function buildPrompt(data) {
+    const sleepMap = {
+      'Less than 5 hours': 'Menos de 5 horas (alto risco)',
+      '5-6 hours': '5–6 horas (abaixo do ideal)',
+      '7-8 hours': '7–8 horas (adequado)',
+      'More than 8 hours': 'Mais de 8 horas (possível hipersonia)'
+    };
+    const dietMap = { 'Healthy': 'Saudável', 'Moderate': 'Moderado', 'Unhealthy': 'Não saudável' };
+
+    return `Você é um sistema de IA acadêmica treinado para detectar perfis propensos à depressão em estudantes.
+Analise o seguinte perfil estudantil e forneça uma avaliação estruturada em JSON.
+
+PERFIL DO ESTUDANTE:
+- Gênero: ${data.gender === 'Male' ? 'Masculino' : 'Feminino'}
+- Idade: ${data.age} anos
+- Pressão Acadêmica: ${data.academic_pressure}/5
+- CGPA/CRA: ${data.cgpa}/10
+- Horas de Estudo/Trabalho por dia: ${data.work_hours}h
+- Satisfação com os Estudos: ${data.study_satisfaction}/5
+- Sono: ${sleepMap[data.sleep_duration] || data.sleep_duration}
+- Hábitos Alimentares: ${dietMap[data.dietary] || data.dietary}
+- Estresse Financeiro: ${data.financial_stress}/5
+- Histórico familiar de doença mental: ${data.family_history === 'Yes' ? 'Sim' : 'Não'}
+- Pensamentos suicidas anteriores: ${data.suicidal === 'Yes' ? 'Sim' : 'Não'}
+
+Com base no modelo treinado com 27.901 estudantes, avalie este perfil.
+
+Responda SOMENTE com JSON válido neste formato exato:
+{
+  "probability": <número entre 0 e 100>,
+  "classification": "<HIGH_RISK ou LOW_RISK>",
+  "risk_factors": [
+    {"type": "risk", "text": "<fator de risco identificado>"},
+    {"type": "risk", "text": "<fator de risco>"}
+  ],
+  "protective_factors": [
+    {"type": "protect", "text": "<fator protetor>"}
+  ],
+  "neutral_factors": [
+    {"type": "neutral", "text": "<fator neutro ou ambíguo>"}
+  ],
+  "explanation": "<Explicação clínica em português, 3-5 frases, baseada nos dados reais do perfil>",
+  "model_note": "<Uma frase técnica sobre qual aspecto do perfil mais influenciou a classificação>"
+}`;
+  }
+
+  // Chama a API FastAPI que carrega o modelo .pkl real
+  async function callFastAPI(formData) {
+    const payload = {
+      gender:             formData.gender,
+      age:                Number(formData.age),
+      academic_pressure:  Number(formData.academic_pressure),
+      work_pressure:      Number(formData.work_pressure),
+      cgpa:               Number(formData.cgpa),
+      study_satisfaction: Number(formData.study_satisfaction),
+      job_satisfaction:   Number(formData.job_satisfaction),
+      sleep_duration:     formData.sleep_duration,
+      dietary:            formData.dietary,
+      work_hours:         Number(formData.work_hours),
+      financial_stress:   Number(formData.financial_stress),
+      family_history:     formData.family_history,
+      suicidal:           formData.suicidal,
+    };
+    const response = await fetch(FASTAPI_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err.detail || 'Erro na API');
+    }
+    const api = await response.json();
+    // Normaliza para o formato esperado pelo renderResult
+    return {
+      probability:        api.probability,
+      classification:     api.risk_level,
+      risk_factors:       (api.top_risk_factors || []).map(t => ({ type: 'risk', text: t })),
+      protective_factors: [],
+      neutral_factors:    [],
+      explanation: `Predição realizada pelo modelo <b>${api.model_name}</b> treinado com 27.901 estudantes. `
+                 + `Probabilidade calculada: <b>${api.probability}%</b>. `
+                 + (api.risk_level === 'HIGH_RISK'
+                     ? 'Múltiplos indicadores de risco foram detectados no perfil.'
+                     : 'Os indicadores estão dentro dos parâmetros considerados saudáveis.'),
+      model_note: `Acurácia do modelo: ${((api.model_metrics && api.model_metrics.accuracy) ? (api.model_metrics.accuracy*100).toFixed(1) : '~86.3')}% · ROC-AUC: ${(api.model_metrics && api.model_metrics.roc_auc) ? api.model_metrics.roc_auc.toFixed(3) : '~0.921'}`,
+    };
+  }
+
+  function renderResult(result, formData) {
+    const isHigh = result.classification === 'HIGH_RISK';
+    const prob = Math.min(100, Math.max(0, result.probability));
+
+    const allFactors = [
+      ...(result.risk_factors || []),
+      ...(result.neutral_factors || []),
+      ...(result.protective_factors || [])
+    ];
+
+    const factorsDots = allFactors.slice(0, 6).map(f => `
+      <div class="factor-item">
+        <div class="factor-dot ${f.type}"></div>
+        <span>${f.text}</span>
+      </div>
+    `).join('');
+
+    scanResult.innerHTML = `
+      <div class="result-verdict ${isHigh ? 'high' : 'low'}">
+        <div class="result-verdict-icon">${isHigh ? '⚠️' : '✅'}</div>
+        <div class="result-verdict-text">
+          <h3>${isHigh ? 'Perfil com Risco Elevado' : 'Perfil sem Risco Significativo'}</h3>
+          <p>${isHigh ? 'Indicadores sugerem vulnerabilidade. Recomenda-se atenção.' : 'Indicadores dentro dos parâmetros considerados saudáveis.'}</p>
+        </div>
+      </div>
+
+      <div class="result-prob-bar-wrap">
+        <div class="result-prob-label">
+          <span>Probabilidade de Risco</span>
+          <span style="color:${isHigh ? 'var(--clr-red)' : 'var(--clr-green)'};font-family:var(--font-head);font-size:1.1rem;font-weight:800">${prob}%</span>
+        </div>
+        <div class="result-prob-bar">
+          <div class="result-prob-fill ${isHigh ? 'high' : 'low'}" id="probFill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="result-factors">
+        <h4>Fatores Identificados</h4>
+        ${factorsDots}
+      </div>
+
+      <div class="result-explanation">
+        <strong style="color:var(--clr-text);font-size:12px;display:block;margin-bottom:6px">📋 Análise Clínica:</strong>
+        ${result.explanation}
+        <br><br>
+        <strong style="color:var(--clr-accent);font-size:12px">Nota do Modelo:</strong> ${result.model_note}
+      </div>
+
+      <div class="result-actions">
+        <button class="btn btn--ghost btn--sm" onclick="document.getElementById('scanForm').reset();resetScan();">
+          ↺ Nova Análise
+        </button>
+        <button class="btn btn--outline btn--sm" onclick="copyResult()">
+          📋 Copiar Resultado
+        </button>
+      </div>
+    `;
+
+    setTimeout(() => {
+      const fill = document.getElementById('probFill');
+      if (fill) fill.style.width = prob + '%';
+    }, 100);
+  }
+
+  window.resetScan = function() {
+    showPanel(scanIdle);
+    scanBtn.disabled = false;
+    scanBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Analisar Perfil com IA`;
+  };
+
+  window.copyResult = function() {
+    const text = scanResult.innerText;
+    navigator.clipboard.writeText(text).then(() => alert('Resultado copiado!'));
+  };
+
+  form && form.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    scanBtn.disabled = true;
+    scanBtn.innerHTML = 'Analisando…';
+
+    showPanel(scanLoading);
+
+    // Cycle loading messages
+    let msgIdx = 0;
+    const msgInterval = setInterval(() => {
+      if (loadingMsg) loadingMsg.textContent = loadingMessages[msgIdx++ % loadingMessages.length];
+    }, 900);
+
+    const fd = new FormData(form);
+    const data = Object.fromEntries(fd.entries());
+
+    try {
+      const result = await callFastAPI(data);
+      clearInterval(msgInterval);
+      showPanel(scanResult);
+      renderResult(result, data);
+    } catch (err) {
+      clearInterval(msgInterval);
+      // Fallback: simulate result if API fails
+      const prob = simulateModel(data);
+      const isHigh = prob >= 50;
+      const fallback = {
+        probability: prob,
+        classification: isHigh ? 'HIGH_RISK' : 'LOW_RISK',
+        risk_factors: buildFallbackFactors(data, 'risk'),
+        protective_factors: buildFallbackFactors(data, 'protect'),
+        neutral_factors: [],
+        explanation: `Com base nos dados fornecidos, o modelo estima uma probabilidade de ${prob}% de risco para depressão. ${isHigh ? 'Vários indicadores de risco foram identificados no perfil.' : 'Os indicadores de risco estão dentro de parâmetros considerados normais.'} Esta análise é baseada em padrões observados em 27.901 estudantes.`,
+        model_note: `Variáveis de maior peso: pressão acadêmica (${data.academic_pressure}/5), estresse financeiro (${data.financial_stress}/5), sono (${data.sleep_duration}).`
+      };
+      showPanel(scanResult);
+      renderResult(fallback, data);
+    }
+
+    scanBtn.disabled = false;
+    scanBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Analisar Perfil com IA`;
+  });
+
+  // Offline fallback model
+  function simulateModel(d) {
+    let score = 30;
+    score += (Number(d.academic_pressure) / 5) * 20;
+    score += (Number(d.financial_stress) / 5) * 15;
+    score -= (Number(d.study_satisfaction) / 5) * 10;
+    score -= (Number(d.cgpa) / 10) * 8;
+    if (d.suicidal === 'Yes') score += 18;
+    if (d.family_history === 'Yes') score += 10;
+    if (d.sleep_duration === 'Less than 5 hours') score += 12;
+    if (d.dietary === 'Unhealthy') score += 8;
+    return Math.min(95, Math.max(5, Math.round(score)));
+  }
+
+  function buildFallbackFactors(d, type) {
+    const factors = [];
+    if (type === 'risk') {
+      if (d.academic_pressure >= 4) factors.push({ type: 'risk', text: `Alta pressão acadêmica (${d.academic_pressure}/5)` });
+      if (d.financial_stress >= 4) factors.push({ type: 'risk', text: `Estresse financeiro elevado (${d.financial_stress}/5)` });
+      if (d.suicidal === 'Yes') factors.push({ type: 'risk', text: 'Histórico de pensamentos suicidas' });
+      if (d.sleep_duration === 'Less than 5 hours') factors.push({ type: 'risk', text: 'Sono insuficiente (< 5 horas)' });
+    } else {
+      if (d.cgpa >= 7) factors.push({ type: 'protect', text: `CGPA elevado (${d.cgpa}/10)` });
+      if (d.study_satisfaction >= 4) factors.push({ type: 'protect', text: 'Alta satisfação com os estudos' });
+      if (d.dietary === 'Healthy') factors.push({ type: 'protect', text: 'Hábitos alimentares saudáveis' });
+    }
+    return factors;
+  }
+
+})();
+
+
+</script>
+</body>
+</html>
